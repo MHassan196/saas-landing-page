@@ -1,201 +1,119 @@
-import React from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../providers/theme-provider";
+import React, { useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import spacings from "../../theme/spacings";
-import { fontSizes } from "../../theme/font-sizes";
-import { assetIcons, assetVideos } from "../../constants/assets";
-import useWindowSize from "../../hooks/use-window-size";
+import { assetImages, assetVideos } from "../../constants/assets";
+import BrowserFrame from "../common/browser-frame";
+import SectionHeading from "../common/section-heading";
+
+const PlayGlyph = ({ className }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.2-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+  </svg>
+);
+
+const SoundGlyph = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+  </svg>
+);
 
 const VideoDemo = () => {
-  const { colors } = useTheme();
   const { t } = useTranslation();
+  const reduce = useReducedMotion();
+  const stageRef = useRef(null);
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [sound, setSound] = useState(false);
 
-  const { width } = useWindowSize();
-  const isMobile = width < 768;
+  // The frame settles to full size as it scrolls into view.
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ["start 95%", "center 60%"],
+  });
+  const scale = useTransform(scrollYProgress, [0, 1], [reduce ? 1 : 0.92, 1]);
 
-  const paddingTopBottom = isMobile
-    ? spacings.mobileTopBottomPagePadding
-    : spacings.topBottomPagePadding;
-  const paddingLeftRight = isMobile
-    ? spacings.mobileLeftRightPagePadding
-    : spacings.leftRightPagePadding;
-
-  const containerVariants = {
-    hidden: { opacity: 0, translateY: 20 },
-    visible: {
-      opacity: 1,
-      translateY: 0,
-      transition: { duration: 0.6, ease: "easeOut" },
-    },
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
   };
 
-  const titleVariants = {
-    hidden: { opacity: 0, translateY: -30, scale: 0.95 },
-    visible: {
-      opacity: 1,
-      translateY: 0,
-      scale: 1,
-      transition: { duration: 1, delay: 0.5, ease: "easeOut" },
-    },
-  };
-
-  const videoVariants = {
-    hidden: { opacity: 0, scale: 0.5, rotate: 2 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      rotate: 0,
-      transition: { duration: 1, delay: 0.5, ease: "easeOut" },
-    },
+  const enableSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = false;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+    setSound(true);
   };
 
   return (
-    <motion.div
-      className="flex flex-col gap-6 relative overflow-hidden items-center "
-      style={{
-        padding: `${paddingTopBottom}px ${paddingLeftRight}px`,
-        backgroundColor: colors.demoBg,
-      }}
-      id="demo"
-      variants={containerVariants}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true }}
-    >
-      <motion.div variants={titleVariants}>
-        <h3
-          className="font-bold text-center"
-          style={{
-            fontSize: fontSizes.heading3,
-            color: colors.menuText,
-          }}
-        >
-          {t("videoTitle")}
-        </h3>
-      </motion.div>
+    <section id="demo" className="bg-sand px-5 py-20 sm:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading title={t("video.title")} description={t("video.description")} />
 
-      <motion.div variants={titleVariants}>
-        <p
-          className="text-center"
-          style={{
-            fontSize: fontSizes.body,
-            color: colors.menuText,
-          }}
-        >
-          {t("videoDescription")}
-        </p>
-      </motion.div>
+        <div ref={stageRef} className="mt-12 sm:mt-16">
+          <motion.div
+            style={{ scale }}
+            className="mx-auto max-w-5xl origin-top"
+          >
+            <BrowserFrame url={t("video.url")}>
+              <div className="relative aspect-video bg-ink">
+                <video
+                  ref={videoRef}
+                  src={assetVideos.heroVideo}
+                  poster={assetImages.tailored}
+                  className="h-full w-full object-cover"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  controls={sound}
+                  onPlay={() => setPlaying(true)}
+                  onPause={() => setPlaying(false)}
+                />
 
-      <motion.div
-        className="relative z-10 mx-8 sm:mx-16 md:mx-12 min-[912px]:mx-24 sm:mb-0 mb-3"
-        variants={videoVariants}
-      >
-        <div className="relative rounded-3xl overflow-hidden z-10 bg-white">
-          {/* Window Header */}
-          <div className="px-4 py-2 flex justify-between items-center">
-            {/* Window Controls */}
-            <div className="flex gap-2 ">
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{
-                  backgroundColor: colors.redScreen,
-                }}
-              ></div>
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{
-                  backgroundColor: colors.yellowScreen,
-                }}
-              ></div>
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{
-                  backgroundColor: colors.greenScreen,
-                }}
-              ></div>
-            </div>
+                {!playing && (
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={t("video.play")}
+                    className="absolute inset-0 grid place-items-center bg-ink/25 transition-colors hover:bg-ink/15"
+                  >
+                    <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-ink shadow-xl transition-transform duration-300 hover:scale-105 sm:h-24 sm:w-24">
+                      <PlayGlyph className="ml-1 h-8 w-8 sm:h-9 sm:w-9" />
+                    </span>
+                  </button>
+                )}
 
-            {/* Window Title */}
-            <div
-              className="flex-1 text-center text-sm md:p-2 p-1 rounded-lg md:mx-10 mx-2"
-              style={{
-                backgroundColor: colors.screenBox,
-                color: colors.screenText,
-                fontSize: fontSizes.info,
-              }}
-            >
-              joinourevolution.com
-            </div>
-
-            {/* Navigation Arrows */}
-            <div className="flex md:gap-2 gap-1 flex-shrink-0">
-              <img
-                src={assetIcons.chevLeft}
-                alt=""
-                className="flex-shrink-0 md:w-6 w-5"
-              />
-              <img
-                src={assetIcons.chevRight}
-                alt=""
-                className="flex-shrink-0 md:w-6 w-5"
-              />
-            </div>
-          </div>
-
-          {/* Window Content (Video) */}
-          <div className="">
-            <video
-              src={assetVideos.heroVideo}
-              width={1000}
-              className="mx-auto "
-              autoPlay
-              controls
-              loop
-            ></video>
-          </div>
+                {playing && !sound && (
+                  <button
+                    type="button"
+                    onClick={enableSound}
+                    className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-lg bg-ink/75 px-3.5 py-2 text-[13px] font-medium text-white backdrop-blur-md transition-colors hover:bg-ink sm:bottom-5 sm:left-5"
+                  >
+                    <SoundGlyph />
+                    {t("video.playWithSound")}
+                  </button>
+                )}
+              </div>
+            </BrowserFrame>
+          </motion.div>
         </div>
-
-        {/* Responsive Circle 1 */}
-        <div
-          className="absolute rounded-full "
-          style={{
-            backgroundColor: colors.videoRound,
-            width: "20vw", // Adjust width based on viewport width
-            height: "20vw", // Adjust height based on viewport width
-            top: "30%",
-            right: "-14%",
-            zIndex: -1,
-          }}
-        ></div>
-
-        {/* Responsive Circle 2 */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            backgroundColor: colors.logoGradStart,
-            width: "16vw",
-            height: "16vw",
-            left: "-8%",
-            bottom: "-10%",
-            zIndex: -1,
-          }}
-        ></div>
-
-        {/* Responsive Circle 3 */}
-        <div
-          className="absolute rounded-full"
-          style={{
-            backgroundColor: colors.yogaMatRound,
-            width: "8vw",
-            height: "8vw",
-            left: "-13%",
-            top: "10%",
-            zIndex: -1,
-          }}
-        ></div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </section>
   );
 };
 

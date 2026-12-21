@@ -1,66 +1,99 @@
 //GLOBAL ENGLISH
 
 const englishTranslations = {
-  logoText: "Join Our Evolution",
-  logoTextSmall: "JOE",
+  brand: {
+    name: "Join Our Evolution",
+  },
+
   navItems: {
     demo: "Demo",
     features: "Features",
     pricing: "Pricing",
     faq: "FAQ",
   },
-  heroMainText: "Pilates Studio at your Fingertips",
-  heroSubText:
-    "Create custom Pilates instruction videos in minutes. Whether you're a trainer, fitness enthusiast, or studio owner, our platform empowers you to craft, share, and grow your practice. Start your evolution today!",
-  heroCta: "Get Started",
-  viewDemo: "View Demo",
+  navCta: "Get Started",
+  menuOpen: "Open menu",
+  menuClose: "Close menu",
+
+  hero: {
+    title: "Pilates Studio at your Fingertips",
+    subText:
+      "Create custom Pilates instruction videos in minutes. Whether you're a trainer, fitness enthusiast, or studio owner, our platform empowers you to craft, share, and grow your practice. Start your evolution today!",
+    cta: "Get Started",
+    viewDemo: "View Demo",
+    imageAlt: "Instructor performing a Pilates exercise on a reformer",
+  },
+
   stats: {
-    stat1: {
-      title: "400+ Exercise Videos",
-      description:
-        "Access high quality videos from our extensive exercise library",
-    },
-    stat2: {
-      title: "500+ Active Users",
-      description: "Join our active users transforming their fitness",
-    },
-    stat3: {
-      title: "10000+ Hours Played",
-      description: "Hours of content already shaping healthier lives",
-    },
+    items: [
+      {
+        value: 400,
+        suffix: "+",
+        title: "Exercise Videos",
+        description:
+          "Access high quality videos from our extensive exercise library",
+      },
+      {
+        value: 500,
+        suffix: "+",
+        title: "Active Users",
+        description: "Join our active users transforming their fitness",
+      },
+      {
+        value: 10000,
+        suffix: "+",
+        title: "Hours Played",
+        description: "Hours of content already shaping healthier lives",
+      },
+    ],
   },
-  videoTitle: "All the tools that you need",
-  videoDescription:
-    "Experience the power of personalized Pilates instruction lessons. Create, customize, present and share your own lectures in minutes",
+
+  video: {
+    title: "All the tools that you need",
+    description:
+      "Experience the power of personalized Pilates instruction lessons. Create, customize, present and share your own lectures in minutes",
+    playWithSound: "Play with sound",
+    play: "Play video",
+    url: "joinourevolution.com",
+  },
+
   featuresSection: {
-    discover: {
-      title: "Discover",
-      subtitle: "Explore our large video collection",
-      description:
-        "Discover hundreds of expertly crafted Pilates videos tailored to all skill levels. Whether you're a beginner or an advanced practitioner, find the perfect exercises to meet your needs.",
-    },
-    tailored: {
-      title: "Tailored",
-      subtitle: "Make it, just the way you like it",
-      description:
-        "Easily personalize your presentations with our intuitive tools. Mix and match exercises, adjust duration, and add your unique style to create sessions that fit your goals.",
-    },
-    noLimits: {
-      title: "No Limits",
-      subtitle: "Present on any device, anywhere",
-      description:
-        "Seamlessly share and showcase your presentations on any device, anytime. Whether you're teaching at home, in the studio, or on the go, your content is always accessible and ready to inspire.",
-    },
-    freeYourself: {
-      subtitle: "Free Yourself to Focus on What Truly Matters",
-      description:
-        "We take the hassle out of content creation giving you more time to focus on your clients and your passion.",
-    },
+    previewUrl: "joinourevolution.com/studio",
+    items: [
+      {
+        title: "Discover",
+        subtitle: "Explore our large video collection",
+        description:
+          "Discover hundreds of expertly crafted Pilates videos tailored to all skill levels. Whether you're a beginner or an advanced practitioner, find the perfect exercises to meet your needs.",
+      },
+      {
+        title: "Tailored",
+        subtitle: "Make it, just the way you like it",
+        description:
+          "Easily personalize your presentations with our intuitive tools. Mix and match exercises, adjust duration, and add your unique style to create sessions that fit your goals.",
+      },
+      {
+        title: "No Limits",
+        subtitle: "Present on any device, anywhere",
+        description:
+          "Seamlessly share and showcase your presentations on any device, anytime. Whether you're teaching at home, in the studio, or on the go, your content is always accessible and ready to inspire.",
+      },
+    ],
   },
+
+  gallery: {
+    title: "Free Yourself to Focus on What Truly Matters",
+    description:
+      "We take the hassle out of content creation giving you more time to focus on your clients and your passion.",
+    alts: [
+      "Pilates class on reformers",
+      "Instructor guiding a client on a reformer",
+      "Pilates studio session",
+    ],
+  },
+
   pricingSection: {
     title: "Affordable Pricing Plans",
-    lessDetails: "Less Details",
-    moreDetails: "More Details",
     plans: {
       free: {
         title: "Free",
@@ -100,31 +133,38 @@ const englishTranslations = {
       },
     },
   },
+
   faq: {
     sectionTitle: "Frequently Asked Questions",
     items: [
       {
-        title: "What is Lorem Ipsum?",
+        title: "What is Join Our Evolution?",
         content:
-          "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "It's a platform for creating custom Pilates instruction videos and presentations in minutes. Choose from our library of 400+ expert-led exercise videos, arrange them into your own sessions, then present or share them from any device.",
       },
       {
-        title: "What is Lorem Ipsum?",
+        title: "Who is it for?",
         content:
-          "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "Trainers, studio owners and fitness enthusiasts alike. Whether you teach clients every day or simply want to build your own practice, you can craft, share and grow it with the same tools.",
       },
       {
-        title: "What is Lorem Ipsum?",
+        title: "Can I present on any device?",
         content:
-          "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "Yes. Your sessions are always accessible, so you can teach at home, in the studio or on the go from a phone, tablet or computer.",
       },
       {
-        title: "What is Lorem Ipsum?",
+        title: "Is there a free plan?",
         content:
-          "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "Yes. The Free plan includes unlimited presentations, 3 workouts, 5 sections and 5 exercises per section. Upgrade whenever you're ready for more.",
+      },
+      {
+        title: "What do I get with Pro and Business?",
+        content:
+          "Pro unlocks unlimited workouts, sections and exercises plus theme personalisation. Business adds everything in Pro together with a custom logo and 24/7 priority support.",
       },
     ],
   },
+
   ctaSection: {
     title: "Join our evolution today",
     description:
@@ -142,8 +182,11 @@ const englishTranslations = {
     helpDesk: "Help Desk",
     subscribe: "Subscribe to our Newsletter",
     emailPlaceholder: "example@dijinx.com",
-    copyright: "© 2024 Brand Name | Powered By",
     emailLabel: "Email",
+    subscribeButton: "Subscribe",
+    subscribeInvalid: "Please enter a valid email address.",
+    subscribeThanks: "Thanks! You're on the list.",
+    copyright: "© {{year}} Join Our Evolution | Powered By",
     poweredBy: "Dijinx",
   },
 };

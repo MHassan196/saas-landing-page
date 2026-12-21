@@ -1,8 +1,24 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import { render, screen } from "@testing-library/react";
+import App from "./App";
 
-test('renders learn react link', () => {
+beforeAll(() => {
+  // jsdom has no IntersectionObserver, which scroll-triggered animations use
+  global.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  window.scrollTo = () => {};
+});
+
+test("renders the landing page hero and every main section", () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: /Pilates Studio at your/i })
+  ).toBeInTheDocument();
+
+  ["demo", "features", "pricing", "faq"].forEach((id) => {
+    expect(document.getElementById(id)).toBeInTheDocument();
+  });
 });

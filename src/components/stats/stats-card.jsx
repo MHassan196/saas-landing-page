@@ -1,81 +1,48 @@
-import React, { useEffect, useState } from "react";
-import { fontSizes } from "../../theme/font-sizes";
-import { useTheme } from "../../providers/theme-provider";
-import {
-  motion,
-  useMotionValue,
-  useTransform,
-  animate,
-  useInView,
-} from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { animate, useInView, useReducedMotion } from "framer-motion";
 
-const StatsCard = ({ stat }) => {
-  const { colors } = useTheme();
-
-  // Extract the number from the title
-  const finalCount = parseInt(stat.title.match(/\d+/)[0]);
-  const remainingText = stat.title.replace(finalCount, "");
-
-  // Initialize motion value for the counter
-  const count = useMotionValue(0);
-  const roundedCount = useTransform(count, (latest) => Math.floor(latest));
-
-  // State to hold the rendered count
-  const [displayCount, setDisplayCount] = useState(0);
-
-  // Ref to detect if the component is in view
-  const ref = React.useRef(null);
-  const isInView = useInView(ref, { once: true });
+const Counter = ({ value, suffix }) => {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const reduce = useReducedMotion();
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
-    if (isInView) {
-      // Subscribe to the motion value and update the state for display
-      const unsubscribe = roundedCount.onChange((latest) =>
-        setDisplayCount(latest)
-      );
-
-      // Animate from 0 to finalCount
-      animate(count, finalCount, { duration: 2, ease: "easeOut" });
-
-      // Clean up the subscription on unmount
-      return unsubscribe;
+    if (!inView) return undefined;
+    if (reduce) {
+      setDisplay(value);
+      return undefined;
     }
-  }, [count, finalCount, roundedCount, isInView]);
+    const controls = animate(0, value, {
+      duration: 2,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (latest) => setDisplay(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [inView, reduce, value]);
 
   return (
-    <div ref={ref} className="flex flex-col gap-4 items-center">
-      <div
-        className={` w-20 h-20 rounded-full p-4`}
-        style={{
-          backgroundColor: stat.iconBg,
-        }}
-      >
-        <img src={stat.icon} alt="" />
-      </div>
-      <div>
-        <h3
-          className="font-bold"
-          style={{
-            fontSize: fontSizes.titleText,
-            color: colors.menuText,
-          }}
-        >
-          {displayCount}
-          {remainingText}
-        </h3>
-      </div>
-      <div>
-        <p
-          className="text-center max-w-[280px]"
-          style={{
-            color: colors.menuText,
-          }}
-        >
-          {stat.description}
-        </p>
-      </div>
-    </div>
+    <span ref={ref} className="tabular-nums">
+      {display.toLocaleString("en-US")}
+      {suffix}
+    </span>
   );
 };
+
+const StatsCard = ({ stat }) => (
+  <div className="flex h-full flex-col py-10 md:px-10 md:py-14 md:first:pl-0 md:last:pr-0">
+    <div
+      className="mb-8 grid h-14 w-14 place-items-center rounded-2xl"
+      style={{ backgroundColor: stat.tint }}
+    >
+      <img src={stat.icon} alt="" className="h-7 w-7" />
+    </div>
+    <p className="font-display text-5xl font-semibold tracking-[-0.04em] text-ink sm:text-6xl">
+      <Counter value={stat.value} suffix={stat.suffix} />
+    </p>
+    <h3 className="mt-3 text-lg font-semibold">{stat.title}</h3>
+    <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-mute">{stat.description}</p>
+  </div>
+);
 
 export default StatsCard;

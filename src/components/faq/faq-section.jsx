@@ -1,120 +1,82 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
-import spacings from "../../theme/spacings";
-import { useTheme } from "../../providers/theme-provider";
-import { fontSizes } from "../../theme/font-sizes";
-import { assetIcons } from "../../constants/assets";
-import useWindowSize from "../../hooks/use-window-size";
+import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import SectionHeading from "../common/section-heading";
+import Reveal, { ease } from "../common/reveal";
+
+const FAQItem = ({ item, index, open, onToggle }) => {
+  const panelId = `faq-panel-${index}`;
+  const buttonId = `faq-button-${index}`;
+
+  return (
+    <Reveal delay={index * 0.06} y={16} className="border-b border-line">
+      <h3>
+        <button
+          id={buttonId}
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="group flex w-full items-center justify-between gap-6 py-6 text-left"
+        >
+          <span className="font-display text-lg font-semibold tracking-tight sm:text-xl">
+            {item.title}
+          </span>
+          <span className="relative h-5 w-5 shrink-0 text-ink" aria-hidden="true">
+            <span className="absolute left-0 top-1/2 h-0.5 w-5 -translate-y-1/2 rounded bg-current" />
+            <span
+              className={`absolute left-1/2 top-0 h-5 w-0.5 -translate-x-1/2 rounded bg-current transition-transform duration-300 ${
+                open ? "scale-y-0" : "scale-y-100"
+              }`}
+            />
+          </span>
+        </button>
+      </h3>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={panelId}
+            role="region"
+            aria-labelledby={buttonId}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.35, ease }}
+            className="overflow-hidden"
+          >
+            <p className="max-w-2xl pb-7 pr-10 text-base leading-relaxed text-mute">
+              {item.content}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Reveal>
+  );
+};
 
 const FAQSection = () => {
   const { t } = useTranslation();
-  const { width } = useWindowSize();
-  const isMobile = width < 768;
-
-  const paddingTopBottom = isMobile
-    ? spacings.mobileTopBottomPagePadding
-    : spacings.topBottomPagePadding;
-  const paddingLeftRight = isMobile
-    ? spacings.mobileLeftRightPagePadding
-    : spacings.leftRightPagePadding;
-
-  const { colors } = useTheme();
-  const [openIndex, setOpenIndex] = useState(null);
-
-  const toggleAccordion = (index) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
+  const [openIndex, setOpenIndex] = useState(0);
+  const items = t("faq.items", { returnObjects: true });
 
   return (
-    <div
-      className="flex flex-col gap-8"
-      style={{
-        padding: `${paddingTopBottom}px ${paddingLeftRight}px`,
-        backgroundColor: colors.background,
-      }}
-      id="faq"
-    >
-      <h3
-        style={{
-          fontSize: fontSizes.heading3,
-          color: colors.menuText,
-        }}
-        className="text-center font-bold"
-      >
-        {t("faq.sectionTitle")}
-      </h3>
-
-      <div className="w-full max-w-full mx-auto flex flex-col gap-4">
-        {t("faq.items", { returnObjects: true }).map((item, index) => (
-          <motion.div
-            key={index}
-            whileInView={{ opacity: 1, y: 0 }}
-            initial={{ opacity: 0, y: 20 }}
-            transition={{
-              duration: 0.5,
-              ease: "easeInOut",
-              delay: index * 0.1,
-            }}
-            viewport={{ once: true, amount: 0.3 }}
-          >
-            <motion.button
-              onClick={() => toggleAccordion(index)}
-              className="w-full flex justify-between items-center gap-6 transition-colors duration-300"
-              aria-expanded={openIndex === index}
-              style={{
-                backgroundColor: colors.demoBg,
-                padding: spacings.faqPadding,
-              }}
-              whileHover={{ scale: 1.02 }}
-            >
-              <span
-                className="text-left font-semibold"
-                style={{
-                  fontSize: fontSizes.body,
-                  color: colors.menuText,
-                }}
-              >
-                {item.title}
-              </span>
-
-              <motion.img
-                src={assetIcons.chevDown}
-                alt=""
-                className={`transition-transform duration-300 w-4 ${
-                  openIndex === index ? "rotate-180" : ""
-                }`}
-                animate={{ rotate: openIndex === index ? 180 : 0 }}
-                transition={{ duration: 0.3 }}
-              />
-            </motion.button>
-
-            <motion.div
-              initial={false}
-              animate={{ height: openIndex === index ? "auto" : 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              style={{
-                overflow: "hidden",
-              }}
-            >
-              <motion.div
-                className="p-4"
-                style={{
-                  fontSize: fontSizes.titleText,
-                  color: colors.menuText,
-                  backgroundColor: colors.background,
-                }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: openIndex === index ? 1 : 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                {item.content}
-              </motion.div>
-            </motion.div>
-          </motion.div>
-        ))}
+    <section id="faq" className="px-5 py-20 sm:px-8 lg:py-28">
+      <div className="mx-auto max-w-3xl">
+        <SectionHeading title={t("faq.sectionTitle")} />
+        <div className="mt-10 border-t border-line sm:mt-14">
+          {items.map((item, index) => (
+            <FAQItem
+              key={item.title}
+              item={item}
+              index={index}
+              open={openIndex === index}
+              onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

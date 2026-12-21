@@ -1,201 +1,135 @@
-import React from "react";
-import { motion } from "framer-motion";
-import { useTheme } from "../../../providers/theme-provider";
-import spacings from "../../../theme/spacings";
+import React, { useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { fontSizes } from "../../../theme/font-sizes";
+import { assetImages } from "../../../constants/assets";
+import useSmoothScroll from "../../../hooks/use-smooth-scroll";
 import CtaButton from "../../buttons/cta-button/cta-button";
 import SecondaryButton from "../../buttons/secondary-button/secondary-button";
-import { assetImages } from "../../../constants/assets";
-import useWindowSize from "../../../hooks/use-window-size";
-import useSmoothScroll from "../../../hooks/use-smooth-scroll";
+import { ease } from "../../common/reveal";
+
+/** Round icon badge from the original brand assets, floating gently. */
+const Badge = ({ icon, color, className, delay, floatClass }) => (
+  <motion.div
+    aria-hidden="true"
+    initial={{ opacity: 0, scale: 0.4 }}
+    animate={{ opacity: 1, scale: 1 }}
+    transition={{ delay, duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
+    className={`absolute z-20 ${className}`}
+  >
+    <div
+      className={`grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_24px_-8px_rgba(21,18,27,0.35)] sm:h-16 sm:w-16 ${floatClass}`}
+      style={{ backgroundColor: color }}
+    >
+      <img src={icon} alt="" className="h-6 w-6 sm:h-8 sm:w-8" />
+    </div>
+  </motion.div>
+);
 
 const Hero = () => {
-  const { colors } = useTheme();
   const { t } = useTranslation();
-  const handleScroll = useSmoothScroll();
+  const scrollTo = useSmoothScroll();
+  const ref = useRef(null);
 
-  const { width } = useWindowSize();
-  const isTablet = width < 1024;
-  const isMobile = width < 768;
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
+  const imageY = useTransform(scrollYProgress, [0, 1], [0, 70]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -36]);
 
-  const paddingTopBottom = isTablet
-    ? spacings.tabletTopBottomPagePaddingHero
-    : spacings.topBottomPagePaddingHero;
-  const paddingLeftRight = isTablet
-    ? spacings.mobileLeftRightPagePadding
-    : spacings.leftRightPagePadding;
-
-  // const height = isMobile ? "calc(100vh - 84px)" : "";
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        delayChildren: 0.3,
-        staggerChildren: 0.2,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: "easeOut" },
-    },
-  };
+  // Split into words so each can rise into view; real spaces stay in the DOM
+  // so the heading reads naturally to assistive tech.
+  const words = t("hero.title").split(" ");
 
   return (
-    <motion.div
-      className="flex flex-col lg:justify-start sm:justify-center justify-center lg:h-auto "
-      style={{
-        backgroundColor: colors.backgoround,
-        padding: `${paddingTopBottom}px ${paddingLeftRight}px`,
-        // height: height,
-      }}
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
+    <section
+      id="home"
+      ref={ref}
+      className="relative overflow-hidden pb-16 pt-28 sm:pt-32 lg:flex lg:min-h-[100svh] lg:items-center lg:pb-20 lg:pt-24"
     >
-      <motion.div
-        className="flex flex-col sm:gap-6 gap-8 lg:max-w-[50%] sm:leading-tight leading-snug lg:mt-10 sm:mt-44 mt-0"
-        variants={itemVariants}
-      >
-        <div className="">
-          <motion.h3
-            className="font-bold relative"
-            style={{
-              fontSize: fontSizes.heading1,
-            }}
-            variants={itemVariants}
-          >
-            {t("heroMainText")}
-            <motion.span
-              className="absolute -bottom-3 left-0 w-full h-[7px] rounded-2xl"
-              style={{
-                backgroundColor: colors.yogaRound,
-              }}
-              initial={{ width: 0 }}
-              animate={{ width: "40%" }}
-              transition={{ duration: 1.5, ease: "easeOut", delay: 0.4 }}
-            />
-          </motion.h3>
-        </div>
-        <div>
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+        <motion.div style={{ y: textY }}>
+          <h1 className="text-[clamp(2.6rem,5.2vw,4.6rem)] font-semibold leading-[1.03] tracking-[-0.04em]">
+            {words.map((word, i) => (
+              <React.Fragment key={`${word}-${i}`}>
+                <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+                  <motion.span
+                    className="inline-block"
+                    initial={{ y: "110%" }}
+                    animate={{ y: 0 }}
+                    transition={{ delay: 0.15 + i * 0.07, duration: 0.8, ease }}
+                  >
+                    {word}
+                  </motion.span>
+                </span>
+                {i < words.length - 1 ? " " : null}
+              </React.Fragment>
+            ))}
+          </h1>
+
           <motion.p
-            className="font-normal"
-            style={{
-              fontSize: fontSizes.heading2,
-            }}
-            variants={itemVariants}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6, duration: 0.7, ease }}
+            className="mt-7 max-w-xl text-base leading-relaxed text-mute sm:text-lg"
           >
-            {t("heroSubText")}
+            {t("hero.subText")}
           </motion.p>
-        </div>
-        <motion.div
-          className="flex md:flex-row flex-col gap-6 md:items-center items-start"
-          variants={itemVariants}
-        >
-          <CtaButton label={t("heroCta")} />
-          <SecondaryButton
-            label={t("viewDemo")}
-            style={{
-              backgroundColor: "transparent",
-              color: colors.demoButtonText,
-            }}
-            onClick={() => handleScroll("demo")}
-          />
-        </motion.div>
-      </motion.div>
 
-      <motion.div
-        className="absolute top-0 left-0 right-0 w-full -z-10 lg:hidden block"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 0.5 }}
-      >
-        <div className="relative ">
-          <img
-            src={assetImages.herosmallImage}
-            alt=""
-            className=" w-full h-full"
-            style={{
-              position: "relative",
-            }}
-          />
-        </div>
-      </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.75, duration: 0.7, ease }}
+            className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
+          >
+            <CtaButton label={t("hero.cta")} />
+            <SecondaryButton label={t("hero.viewDemo")} onClick={() => scrollTo("demo")} />
+          </motion.div>
+        </motion.div>
 
-      <motion.div
-        className="absolute right-0 -top-10 lg:block hidden max-w-[50%]"
-        initial={{ x: 50, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-      >
-        <div className="">
-          <img
-            src={assetImages.heroImage}
-            alt=""
-            className="max-w-[400px] md:max-w-[400px] lg:max-w-[600px] xl:max-w-[640px] "
-          />
-        </div>
+        <motion.div style={{ y: imageY }} className="relative mx-auto w-full max-w-[540px]">
+          <div className="relative aspect-[673/694] w-full">
+            {/* flat colour shapes behind the photo */}
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-[4%] -left-[5%] h-[62%] w-[62%] rounded-full bg-[#FBE7A6]"
+            />
 
-        <motion.div
-          className="absolute z-50 left-0 top-40 xl:w-20 xl:h-20 w-16 h-16 rounded-full  items-center justify-center text-white p-3 "
-          style={{
-            backgroundColor: colors.videoRound,
-          }}
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.8, ease: "backOut" }}
-        >
-          <img src={assetImages.video} alt="" />
+            <motion.img
+              src={assetImages.heroImage}
+              alt={t("hero.imageAlt")}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.25, duration: 1, ease }}
+              className="relative z-10 h-full w-full rounded-tr-[22%] object-contain"
+              fetchpriority="high"
+            />
+
+            <Badge
+              icon={assetImages.video}
+              color="#F59E0B"
+              className="left-[2%] top-[20%]"
+              delay={0.9}
+              floatClass="animate-float"
+            />
+            <Badge
+              icon={assetImages.yogaBall}
+              color="#A855F7"
+              className="bottom-[10%] left-[6%]"
+              delay={1.05}
+              floatClass="animate-float-delayed"
+            />
+            <Badge
+              icon={assetImages.yogaMat}
+              color="#0B78F5"
+              className="right-[3%] top-[48%]"
+              delay={1.2}
+              floatClass="animate-float-slow"
+            />
+          </div>
         </motion.div>
-        <motion.div
-          className="absolute z-50 left-4 bottom-24 xl:w-20 xl:h-20 w-16 h-16 rounded-full md:flex hidden items-center justify-center text-white p-3"
-          style={{
-            backgroundColor: colors.yogaRound,
-          }}
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.9, ease: "backOut" }}
-        >
-          <img src={assetImages.yogaBall} alt="" />
-        </motion.div>
-        <motion.div
-          className="absolute z-50 xl:right-28 right-12 bottom-40 xl:w-20 xl:h-20 w-16 h-16 rounded-full md:flex hidden items-center justify-center text-white p-3"
-          style={{
-            backgroundColor: colors.yogaMatRound,
-          }}
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 1, ease: "backOut" }}
-        >
-          <img src={assetImages.yogaMat} alt="" />
-        </motion.div>
-        <motion.div
-          className="absolute z-50 left-[63%] -bottom-2 w-16 h-16 rounded-full md:flex hidden items-center justify-center text-white p-3"
-          style={{
-            backgroundColor: colors.lightBlueRound,
-          }}
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 1, ease: "backOut" }}
-        ></motion.div>
-        <motion.div
-          className="absolute z-50 -right-6 top-[30%] w-16 h-16 rounded-full md:flex hidden items-center justify-center text-white p-3"
-          style={{
-            backgroundColor: colors.yogaRound,
-          }}
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.5, delay: 1, ease: "backOut" }}
-        ></motion.div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </section>
   );
 };
 

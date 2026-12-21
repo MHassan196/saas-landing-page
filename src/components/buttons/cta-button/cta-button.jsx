@@ -1,50 +1,40 @@
-import React, { useState } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import { motion } from "framer-motion";
-import { useTheme } from "../../../providers/theme-provider";
-import { fontSizes } from "../../../theme/font-sizes";
-import spacings from "../../../theme/spacings";
 import { assetIcons } from "../../../constants/assets";
-import { Link } from "react-router-dom";
-import { socialRedirectUrls, urls } from "../../../constants/urls";
+import { urls } from "../../../constants/urls";
 
-function CtaButton({ label, onClick = () => {}, style = {} }) {
-  const { colors } = useTheme();
-  const [isHovered, setIsHovered] = useState(false);
+/**
+ * Primary action: solid amber with the brand's arrow.
+ */
+function CtaButton({ label, href = urls.dijinx, onClick, size = "md", className = "" }) {
+  const sizing = size === "sm" ? "px-4 py-2.5 text-sm" : "px-6 py-3.5 text-[15px] sm:text-base";
 
   return (
-    <motion.button
-      className="rounded-[30px] font-bold flex items-center"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      style={{
-        backgroundColor: colors.ctaBg,
-        color: colors.buttonText,
-        fontSize: fontSizes.buttonText,
-        padding: `${spacings.buttonYPadding}px ${spacings.buttonXPadding}px`,
-        cursor: "pointer",
-        ...style,
-      }}
-      whileHover={{ scale: 1.05 }}
-      transition={{ duration: 0.3 }}
+    <motion.a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onClick}
+      whileTap={{ scale: 0.98 }}
+      className={`group inline-flex items-center justify-center gap-2 rounded-xl bg-brand-amber font-semibold text-[#3B1D06] transition-colors duration-200 hover:bg-brand-amberDeep ${sizing} ${className}`}
     >
-      <Link to={urls.dijinx}>{label}</Link>
-
-      <motion.img
+      {label}
+      <img
         src={assetIcons.arrowRight}
-        alt="arrowRight"
-        className="w-6 h-6 ml-2" // Adjust size as needed
-        animate={{ x: isHovered ? 5 : 0 }}
-        transition={{ duration: 0.3 }}
+        alt=""
+        className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1"
       />
-    </motion.button>
+    </motion.a>
   );
 }
 
 CtaButton.propTypes = {
   label: PropTypes.string.isRequired,
+  href: PropTypes.string,
   onClick: PropTypes.func,
-  style: PropTypes.object,
+  size: PropTypes.oneOf(["sm", "md"]),
+  className: PropTypes.string,
 };
 
 export default CtaButton;

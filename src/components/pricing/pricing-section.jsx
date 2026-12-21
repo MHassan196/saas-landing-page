@@ -1,417 +1,92 @@
-import React, { useState } from "react";
-import spacings from "../../theme/spacings";
-import { useTheme } from "../../providers/theme-provider";
-import { fontSizes } from "../../theme/font-sizes";
-import { assetIcons } from "../../constants/assets";
+import React from "react";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import useWindowSize from "../../hooks/use-window-size";
-import { motion } from "framer-motion"; // Importing framer motion
-import { Link } from "react-router-dom";
+import { assetIcons } from "../../constants/assets";
 import { urls } from "../../constants/urls";
+import SectionHeading from "../common/section-heading";
+import Reveal from "../common/reveal";
+import CtaButton from "../buttons/cta-button/cta-button";
+
+const PLANS = [
+  { key: "free", href: urls.freePlan, featured: false },
+  { key: "pro", href: urls.proPlan, featured: true },
+  { key: "business", href: urls.businessPlan, featured: false },
+];
+
+const PlanCard = ({ plan, href, featured }) => (
+  <div
+    className={`flex h-full flex-col rounded-3xl border p-7 transition-transform duration-300 hover:-translate-y-1 sm:p-9 ${
+      featured ? "border-ink bg-ink text-white" : "border-line bg-white"
+    }`}
+  >
+    <h3 className={`text-2xl ${featured ? "text-white" : ""}`}>{plan.title}</h3>
+    <p
+      className={`mt-2 max-w-[17rem] text-[15px] leading-relaxed sm:min-h-[3.1rem] ${
+        featured ? "text-white/65" : "text-mute"
+      }`}
+    >
+      {plan.description}
+    </p>
+
+    <div className="mt-8 flex items-start gap-1">
+      <span className={`mt-2 text-2xl font-medium ${featured ? "text-white/60" : "text-mute"}`}>
+        $
+      </span>
+      <span className="font-display text-7xl font-semibold leading-none tracking-[-0.04em]">
+        {plan.price}
+      </span>
+    </div>
+
+    <ul
+      className={`mt-8 space-y-4 border-t pt-8 ${featured ? "border-white/15" : "border-line"}`}
+    >
+      {plan.features.map((feature) => (
+        <li key={feature} className="flex items-start gap-3 text-[15px]">
+          <img src={assetIcons.check} alt="" className="mt-0.5 h-5 w-5 shrink-0" />
+          {feature}
+        </li>
+      ))}
+    </ul>
+
+    <div className="mt-auto pt-10">
+      {featured ? (
+        <CtaButton label={plan.buttonText} href={href} className="w-full" />
+      ) : (
+        <motion.a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          whileTap={{ scale: 0.98 }}
+          className="inline-flex w-full items-center justify-center rounded-xl border border-line bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors duration-200 hover:border-ink sm:text-base"
+        >
+          {plan.buttonText}
+        </motion.a>
+      )}
+    </div>
+  </div>
+);
 
 const PricingSection = () => {
-  const { colors } = useTheme();
   const { t } = useTranslation();
 
-  const { width } = useWindowSize();
-  const isMobile = width < 768;
-
-  const paddingTopBottom = isMobile
-    ? spacings.mobileTopBottomPagePadding
-    : spacings.topBottomPagePadding;
-  const paddingLeftRight = isMobile
-    ? spacings.mobileLeftRightPagePadding
-    : spacings.leftRightPagePadding;
-
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const toggleDetails = () => setIsExpanded(!isExpanded);
-
-  // Animation settings
-  const cardVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: "easeOut" },
-    },
-  };
-
   return (
-    <div
-      className="flex flex-col gap-8 overflow-x-hidden"
-      style={{
-        padding: `${paddingTopBottom}px ${paddingLeftRight}px`,
-        backgroundColor: colors.background,
-      }}
-      id="pricing"
-    >
-      <h3
-        style={{
-          fontSize: fontSizes.heading3,
-          color: colors.menuText,
-        }}
-        className="text-center font-bold"
-      >
-        {t("pricingSection.title")}
-      </h3>
+    <section id="pricing" className="bg-sand px-5 py-20 sm:px-8 lg:py-28">
+      <div className="mx-auto max-w-[76rem]">
+        <SectionHeading title={t("pricingSection.title")} />
 
-      <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-10 ">
-        {/* Free Plan Card */}
-        <motion.div
-          className={`flex flex-col items-center justify-between gap-4 rounded-xl ${
-            isExpanded ? "min-h-[648px]" : "md:min-h-[648px]"
-          }`}
-          style={{
-            backgroundColor: colors.background,
-            padding: `${spacings.pricingCardY}px ${spacings.pricingCardX}px`,
-            boxShadow: "0px 4px 9px 0px #0000000D",
-          }}
-          variants={cardVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }} // Trigger animation on entering viewport
-        >
-          <div className="flex flex-col gap-10">
-            <div className="flex flex-col gap-3">
-              <h3
-                className="font-bold text-center"
-                style={{
-                  fontSize: fontSizes.priceTitle,
-                  color: colors.menuText,
-                }}
-              >
-                {t("pricingSection.plans.free.title")}
-              </h3>
-
-              <p
-                style={{
-                  color: colors.pricingText,
-                  fontSize: fontSizes.body,
-                }}
-                className="text-center max-w-[230px]"
-              >
-                {t("pricingSection.plans.free.description")}
-              </p>
-            </div>
-
-            <div className="flex gap-1 justify-center">
-              <sup
-                className="mt-3"
-                style={{
-                  fontSize: fontSizes.body,
-                  color: colors.pricingText,
-                }}
-              >
-                $
-              </sup>
-              <p
-                className="font-bold"
-                style={{
-                  fontSize: fontSizes.price,
-                  color: colors.menuText,
-                }}
-              >
-                {t("pricingSection.plans.free.price")}
-              </p>
-            </div>
-          </div>
-
-          {/* Expandable Part - Hidden by default on mobile */}
-          <div
-            className={`flex-col gap-8 justify-between h-[380px] rounded-xl w-full ${
-              isExpanded ? "flex" : "hidden md:flex"
-            }`}
-            style={{
-              backgroundColor: colors.demoBg,
-              padding: spacings.innerPrice,
-            }}
-          >
-            <div className="flex flex-col gap-6">
-              {t("pricingSection.plans.free.features", {
-                returnObjects: true,
-              }).map((feature, index) => (
-                <div key={index} className="flex gap-4 items-center">
-                  <img src={assetIcons.check} alt="" className="w-6" />
-                  <p
-                    style={{
-                      fontSize: fontSizes.innerPrice,
-                      color: colors.menuText,
-                    }}
-                  >
-                    {feature}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <motion.button
-              className="font-bold rounded-[20px] w-full mx-auto"
-              style={{
-                backgroundColor: colors.background,
-                padding: `${spacings.buttonYPadding}px 0px`,
-                color: colors.yogaRound,
-                fontSize: fontSizes.buttonText,
-              }}
-              whileHover={{ scale: 1.05 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Link to={urls.freePlan}>
-                {t("pricingSection.plans.free.buttonText")}
-              </Link>
-            </motion.button>
-          </div>
-
-          {/* "More Details" Button - Only on mobile */}
-          <motion.button
-            onClick={toggleDetails}
-            className="font-semibold rounded-xl w-full underline md:hidden block"
-            style={{
-              backgroundColor: colors.demoBg,
-              padding: `${spacings.buttonYPadding}px 0px`,
-              color: colors.primary,
-              fontSize: fontSizes.buttonText,
-            }}
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.3 }}
-          >
-            {isExpanded
-              ? t("pricingSection.lessDetails")
-              : t("pricingSection.moreDetails")}
-          </motion.button>
-        </motion.div>
-
-        {/* Pro Plan Card */}
-        <motion.div
-          className="flex flex-col items-center justify-between gap-4 rounded-xl relative min-h-[688px] overflow-hidden"
-          style={{
-            backgroundColor: colors.proPrice,
-            padding: `${spacings.pricingCardY}px ${spacings.pricingCardX}px`,
-            boxShadow: "0px 4px 9px 0px #0000000D",
-          }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          initial={{ opacity: 0, scale: 0.5 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          viewport={{ once: true }}
-        >
-          <div className="flex flex-col gap-10 relative z-20">
-            <div className="flex flex-col gap-3">
-              <h3
-                className="font-bold text-center"
-                style={{
-                  fontSize: fontSizes.priceTitle,
-                  color: colors.background,
-                }}
-              >
-                {t("pricingSection.plans.pro.title")}
-              </h3>
-
-              <p
-                style={{
-                  color: colors.background,
-                  fontSize: fontSizes.body,
-                }}
-                className="text-center max-w-[230px]"
-              >
-                {t("pricingSection.plans.pro.description")}
-              </p>
-            </div>
-
-            <div className="flex gap-1 justify-center ">
-              <sup
-                className="mt-3"
-                style={{
-                  fontSize: fontSizes.body,
-                  color: colors.background,
-                }}
-              >
-                $
-              </sup>
-              <p
-                className="font-bold"
-                style={{
-                  fontSize: fontSizes.price,
-                  color: colors.background,
-                }}
-              >
-                {t("pricingSection.plans.pro.price")}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="flex flex-col gap-8 justify-between min-h-[380px] rounded-xl w-full relative z-20"
-            style={{
-              backgroundColor: colors.demoBg,
-              padding: spacings.innerPrice,
-            }}
-          >
-            <div className="flex flex-col gap-6">
-              {t("pricingSection.plans.pro.features", {
-                returnObjects: true,
-              }).map((feature, index) => (
-                <div key={index} className="flex gap-4 items-center">
-                  <img src={assetIcons.check} alt="" className="w-6" />
-                  <p
-                    style={{
-                      fontSize: fontSizes.innerPrice,
-                      color: colors.menuText,
-                    }}
-                  >
-                    {feature}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <motion.button
-              className="font-bold rounded-[20px] mx-auto w-full"
-              style={{
-                backgroundColor: colors.yogaRound,
-                padding: `${spacings.buttonYPadding}px 0px`,
-                color: colors.background,
-                fontSize: fontSizes.buttonText,
-              }}
-              whileHover={{ scale: 1.05 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Link to={urls.proPlan}>
-                {t("pricingSection.plans.pro.buttonText")}
-              </Link>
-            </motion.button>
-          </div>
-
-          <div
-            className="h-[650px] w-[650px] rounded-full overflow-hidden absolute top-36 -z-0"
-            style={{
-              backgroundColor: colors.priceCircle,
-            }}
-          ></div>
-        </motion.div>
-
-        {/* Business Plan Card */}
-        <motion.div
-          className={`flex flex-col items-center justify-between gap-4 rounded-xl ${
-            isExpanded ? "min-h-[648px]" : "md:min-h-[648px]"
-          }`}
-          style={{
-            backgroundColor: colors.background,
-            padding: `${spacings.pricingCardY}px ${spacings.pricingCardX}px`,
-            boxShadow: "0px 4px 9px 0px #0000000D",
-          }}
-          variants={cardVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-        >
-          <div className="flex flex-col gap-10">
-            {" "}
-            <div className="flex flex-col gap-3">
-              {" "}
-              <h3
-                className="font-bold text-center"
-                style={{
-                  fontSize: fontSizes.priceTitle,
-                  color: colors.menuText,
-                }}
-              >
-                {" "}
-                {t("pricingSection.plans.business.title")}{" "}
-              </h3>
-              <p
-                style={{
-                  color: colors.pricingText,
-                  fontSize: fontSizes.body,
-                }}
-                className="text-center max-w-[230px]"
-              >
-                {t("pricingSection.plans.business.description")}
-              </p>
-            </div>
-            <div className="flex gap-1 justify-center">
-              <sup
-                className="mt-3"
-                style={{
-                  fontSize: fontSizes.body,
-                  color: colors.pricingText,
-                }}
-              >
-                $
-              </sup>
-              <p
-                className="font-bold"
-                style={{
-                  fontSize: fontSizes.price,
-                  color: colors.menuText,
-                }}
-              >
-                {t("pricingSection.plans.business.price")}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={`flex-col gap-8 justify-between h-[380px] rounded-xl w-full ${
-              isExpanded ? "flex" : "hidden md:flex"
-            }`}
-            style={{
-              backgroundColor: colors.demoBg,
-              padding: spacings.innerPrice,
-            }}
-          >
-            <div className="flex flex-col gap-6">
-              {t("pricingSection.plans.business.features", {
-                returnObjects: true,
-              }).map((feature, index) => (
-                <div key={index} className="flex gap-4 items-center">
-                  <img src={assetIcons.check} alt="" className="w-6" />
-                  <p
-                    style={{
-                      fontSize: fontSizes.innerPrice,
-                      color: colors.menuText,
-                    }}
-                  >
-                    {feature}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <motion.button
-              className="font-bold rounded-[20px] w-full mx-auto"
-              style={{
-                backgroundColor: colors.background,
-                padding: `${spacings.buttonYPadding}px 0px`,
-                color: colors.yogaRound,
-                fontSize: fontSizes.buttonText,
-              }}
-              whileHover={{ scale: 1.05 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Link to={urls.businessPlan}>
-                {t("pricingSection.plans.business.buttonText")}
-              </Link>
-            </motion.button>
-          </div>
-
-          <motion.button
-            onClick={toggleDetails}
-            className="font-semibold rounded-xl w-full underline md:hidden block"
-            style={{
-              backgroundColor: colors.demoBg,
-              padding: `${spacings.buttonYPadding}px 0px`,
-              color: colors.primary,
-              fontSize: fontSizes.buttonText,
-            }}
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.3 }}
-          >
-            {isExpanded
-              ? t("pricingSection.lessDetails")
-              : t("pricingSection.moreDetails")}
-          </motion.button>
-        </motion.div>
+        <div className="mt-12 grid items-stretch gap-5 sm:mt-16 lg:grid-cols-3 lg:gap-6">
+          {PLANS.map((config, i) => (
+            <Reveal key={config.key} delay={i * 0.1}>
+              <PlanCard
+                plan={t(`pricingSection.plans.${config.key}`, { returnObjects: true })}
+                href={config.href}
+                featured={config.featured}
+              />
+            </Reveal>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 
