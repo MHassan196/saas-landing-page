@@ -218,8 +218,7 @@ const englishTranslations = {
     subscribeButton: "Subscribe",
     subscribeInvalid: "Please enter a valid email address.",
     subscribeThanks: "Thanks! You're on the list.",
-    copyright: "© {{year}} Join Our Evolution | Powered By",
-    poweredBy: "Dijinx",
+    copyright: "© {{year}} Join Our Evolution",
   },
 };
 

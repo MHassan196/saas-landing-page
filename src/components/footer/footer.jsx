@@ -149,15 +149,16 @@ const Footer = forwardRef(({ contentRef, revealed }, ref) => {
           </div>
         </div>
 
-        <p className="footer-wordmark mt-[clamp(50px,7vw,90px)] overflow-hidden whitespace-nowrap font-serif text-[clamp(48px,14.5vw,230px)] font-light leading-[0.9] tracking-[-0.06em] text-[#2A2430]">
+        {/* Sized from the content width (page width minus side padding) so the
+            whole name always fits on one line. The optical size is pinned
+            because Fraunces widens its letters at small sizes, which would
+            break the width-to-size ratio on phones. */}
+        <p className="footer-wordmark mt-[clamp(50px,7vw,90px)] overflow-hidden whitespace-nowrap font-serif text-[length:calc((min(100vw,1440px)_-_2_*_clamp(20px,4vw,56px))_/_6.1)] font-light [font-variation-settings:'opsz'_144] leading-[0.9] tracking-[-0.06em] text-[#2A2430]">
           <SplitChars text={t("brand.name")} />
         </p>
 
         <div className="mt-7 border-t border-line-dark pt-[22px] text-[13px] text-mute-dark">
-          {t("footer.copyright", { year: new Date().getFullYear() })}{" "}
-          <a href={urls.dijinx} target="_blank" rel="noopener noreferrer" className="text-cream hover:text-amber">
-            {t("footer.poweredBy")}
-          </a>
+          {t("footer.copyright", { year: new Date().getFullYear() })}
         </div>
       </div>
     </footer>
