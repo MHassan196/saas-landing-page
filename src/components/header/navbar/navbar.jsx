@@ -1,191 +1,137 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLenis } from "lenis/react";
+import { urls } from "../../../constants/urls";
 import useSmoothScroll from "../../../hooks/use-smooth-scroll";
 import useActiveSection from "../../../hooks/use-active-section";
-import CtaButton from "../../buttons/cta-button/cta-button";
-import { ease } from "../../common/reveal";
+import Button from "../../buttons/button";
 
 const NAV_TARGETS = ["demo", "features", "pricing", "faq"];
-const OBSERVED = ["home", "stats", "demo", "features", "gallery", "pricing", "faq", "cta"];
-// Sections that belong to a nav item without having their own link
-const NAV_ALIAS = { gallery: "features" };
 
-const Navbar = () => {
+/**
+ * Floating pill nav. It slides in with the hero intro, hides while scrolling
+ * down and comes back on any scroll up.
+ */
+const Navbar = ({ ready }) => {
   const { t } = useTranslation();
   const scrollTo = useSmoothScroll();
-  const [scrolled, setScrolled] = useState(false);
+  const active = useActiveSection(NAV_TARGETS);
   const [open, setOpen] = useState(false);
-  const observed = useActiveSection(OBSERVED);
-  const active = NAV_ALIAS[observed] || observed;
+  const [hidden, setHidden] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const lenis = useLenis(({ scroll, direction }) => {
+    setHidden(direction === 1 && scroll > 300);
+  });
 
-  // Lock page scroll while the mobile menu is open; close on Escape or when
-  // the viewport grows to desktop size.
+  // While the mobile menu is open: freeze the page, close on Escape or on
+  // growing to desktop width.
   useEffect(() => {
     if (!open) return undefined;
-    const previous = document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    lenis?.stop();
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     const onResize = () => window.innerWidth >= 1024 && setOpen(false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => {
-      document.body.style.overflow = previous;
+      document.body.style.overflow = previousOverflow;
+      lenis?.start();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
-  }, [open]);
+  }, [open, lenis]);
 
-  const go = useCallback(
-    (target) => {
-      const wasOpen = open;
-      setOpen(false);
-      // let the scroll lock release before scrolling
-      setTimeout(() => scrollTo(target), wasOpen ? 60 : 0);
-    },
-    [scrollTo, open]
-  );
+  const go = (target) => {
+    setOpen(false);
+    // Let the menu release the scroll lock first
+    requestAnimationFrame(() => scrollTo(target));
+  };
 
-  const solid = scrolled || open;
+  const shown = ready && (!hidden || open);
 
   return (
     <>
-      <motion.header
-        initial={{ y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.7, ease }}
-        className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
-          solid
-            ? "border-line bg-paper/85 backdrop-blur-lg"
-            : "border-transparent bg-transparent"
+      <header
+        className={`fixed inset-x-0 top-4 z-[100] px-pad transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          shown ? "translate-y-0" : "-translate-y-[150%]"
         }`}
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8"
+          className="mx-auto flex max-w-[1328px] items-center justify-between gap-5 rounded-full border border-line-dark bg-ink/80 py-2 pl-[22px] pr-2 text-cream backdrop-blur-md"
         >
-          <button
-            type="button"
-            onClick={() => go("home")}
-            className="font-display text-xl font-bold tracking-tight text-ink"
-          >
+          <button type="button" onClick={() => go("home")} className="font-serif text-xl font-medium tracking-[-0.02em]">
             {t("brand.name")}
           </button>
 
-          <ul className="hidden items-center gap-9 lg:flex">
+          <ul className="hidden gap-8 text-[14.5px] text-cream/80 lg:flex">
             {NAV_TARGETS.map((target) => (
               <li key={target}>
                 <button
                   type="button"
                   onClick={() => go(target)}
-                  className={`relative py-2 text-[15px] font-medium transition-colors duration-200 ${
-                    active === target ? "text-ink" : "text-mute hover:text-ink"
-                  }`}
+                  aria-current={active === target}
+                  className="link-draw transition-colors hover:text-cream aria-[current=true]:text-amber"
                 >
                   {t(`navItems.${target}`)}
-                  {active === target && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      className="absolute inset-x-0 -bottom-0.5 h-0.5 rounded bg-ink"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    />
-                  )}
                 </button>
               </li>
             ))}
           </ul>
 
-          <div className="flex items-center gap-3">
-            <CtaButton label={t("navCta")} size="sm" className="hidden sm:inline-flex" />
+          <div className="flex items-center gap-2">
+            <Button label={t("navCta")} href={urls.dijinx} size="sm" magnetic className="hidden sm:inline-flex" />
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? t("menuClose") : t("menuOpen")}
-              className="relative -mr-2 h-11 w-11 lg:hidden"
+              className="relative h-11 w-11 rounded-full bg-cream/10 lg:hidden"
             >
               <span
-                className={`absolute left-1/2 top-1/2 h-0.5 w-5 -translate-x-1/2 rounded bg-ink transition-all duration-300 ${
-                  open ? "-translate-y-1/2 rotate-45" : "-translate-y-[5px]"
+                className={`absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 bg-cream transition-transform duration-300 ${
+                  open ? "rotate-45" : "-translate-y-[3px]"
                 }`}
               />
               <span
-                className={`absolute left-1/2 top-1/2 h-0.5 w-5 -translate-x-1/2 rounded bg-ink transition-all duration-300 ${
-                  open ? "-translate-y-1/2 -rotate-45" : "translate-y-[3px]"
+                className={`absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 bg-cream transition-transform duration-300 ${
+                  open ? "-rotate-45" : "translate-y-[3px]"
                 }`}
               />
             </button>
           </div>
         </nav>
-      </motion.header>
+      </header>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-menu"
-            key="mobile-menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-paper px-5 pb-10 pt-24 sm:px-8 lg:hidden"
-          >
-            <ul>
-              {NAV_TARGETS.map((target, i) => (
-                <motion.li
-                  key={target}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.06 + i * 0.06, duration: 0.45, ease }}
-                  className="border-b border-line"
-                >
-                  <button
-                    type="button"
-                    onClick={() => go(target)}
-                    className="flex w-full items-center justify-between py-5 text-left"
-                  >
-                    <span
-                      className={`font-display text-3xl font-semibold tracking-tight ${
-                        active === target ? "text-ink" : "text-ink/80"
-                      }`}
-                    >
-                      {t(`navItems.${target}`)}
-                    </span>
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-5 w-5 text-mute"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                </motion.li>
-              ))}
-            </ul>
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.34, duration: 0.45, ease }}
-              className="mt-8"
+      <div
+        id="mobile-menu"
+        data-open={open}
+        inert={open ? undefined : ""}
+        className="group invisible fixed inset-0 z-[90] flex flex-col bg-ink px-pad pb-10 pt-28 text-cream opacity-0 transition-[opacity,visibility] duration-300 data-[open=true]:visible data-[open=true]:opacity-100 lg:hidden"
+      >
+        <ul>
+          {NAV_TARGETS.map((target, i) => (
+            <li
+              key={target}
+              style={{ transitionDelay: open ? `${80 + i * 60}ms` : "0ms" }}
+              className="translate-y-6 border-b border-line-dark opacity-0 transition-[transform,opacity] duration-500 ease-swift group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100"
             >
-              <CtaButton label={t("navCta")} className="w-full" />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <button
+                type="button"
+                onClick={() => go(target)}
+                className="w-full py-5 text-left font-serif text-4xl font-light tracking-[-0.03em]"
+              >
+                {t(`navItems.${target}`)}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8">
+          <Button label={t("navCta")} href={urls.dijinx} arrow className="w-full" />
+        </div>
+      </div>
     </>
   );
 };

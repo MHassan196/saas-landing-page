@@ -17,11 +17,19 @@ const englishTranslations = {
 
   hero: {
     title: "Pilates Studio at your Fingertips",
+    // Word in the title set in italic amber
+    titleAccent: "Fingertips",
     subText:
       "Create custom Pilates instruction videos in minutes. Whether you're a trainer, fitness enthusiast, or studio owner, our platform empowers you to craft, share, and grow your practice. Start your evolution today!",
     cta: "Get Started",
     viewDemo: "View Demo",
     imageAlt: "Instructor performing a Pilates exercise on a reformer",
+  },
+
+  marquee: ["Discover", "Tailored", "No Limits", "Craft", "Share", "Grow"],
+
+  manifesto: {
+    label: "Free yourself",
   },
 
   stats: {
@@ -53,12 +61,14 @@ const englishTranslations = {
     description:
       "Experience the power of personalized Pilates instruction lessons. Create, customize, present and share your own lectures in minutes",
     playWithSound: "Play with sound",
+    mute: "Mute sound",
     play: "Play video",
     url: "joinourevolution.com",
   },
 
   featuresSection: {
-    previewUrl: "joinourevolution.com/studio",
+    label: "Features",
+    title: "Discover. Tailor. Present anywhere.",
     items: [
       {
         title: "Discover",
@@ -79,6 +89,26 @@ const englishTranslations = {
           "Seamlessly share and showcase your presentations on any device, anytime. Whether you're teaching at home, in the studio, or on the go, your content is always accessible and ready to inspire.",
       },
     ],
+  },
+
+  howItWorks: {
+    label: "How it works",
+    title: "Build a session in minutes",
+    steps: [
+      "Pick exercises from the library",
+      "Arrange sections and set durations",
+      "Present on any device",
+    ],
+    tabs: ["Library", "Session", "Present"],
+    sessionName: "Morning reformer",
+    // Sample session shown in the product demo
+    exercises: [
+      { name: "Leg circles", meta: "Reformer", minutes: 4 },
+      { name: "Kneeling arms", meta: "Reformer", minutes: 6 },
+      { name: "Teaser", meta: "Group", minutes: 5 },
+      { name: "Side leg lift", meta: "Cadillac", minutes: 3 },
+    ],
+    minutesShort: "min",
   },
 
   gallery: {
@@ -167,6 +197,7 @@ const englishTranslations = {
 
   ctaSection: {
     title: "Join our evolution today",
+    titleAccent: "evolution",
     description:
       "Join 500 active users and access 400+ expert-led Pilates videos—over 10,000 hours of content already shaping healthier lives. Start your journey with us today!",
     buttonLabel: "Get Started",
@@ -176,6 +207,7 @@ const englishTranslations = {
     getStarted: "Get Started",
     watchDemo: "Watch The Demo",
     followUs: "Follow Us",
+    help: "Help",
     terms: "Terms & Conditions",
     privacy: "Privacy Policy",
     feedback: "Suggestions & Feedback",

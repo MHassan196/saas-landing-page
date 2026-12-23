@@ -1,33 +1,35 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import React, { forwardRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { assetIcons } from "../../constants/assets";
 import { socialRedirectUrls, urls } from "../../constants/urls";
 import useSmoothScroll from "../../hooks/use-smooth-scroll";
-import Reveal from "../common/reveal";
+import { gsap, useGSAP, MOTION_OK, EASE_OUT } from "../../lib/gsap";
+import Button from "../buttons/button";
+import { SplitChars } from "../common/split-text";
 
 const SOCIALS = [
-  { key: "facebook", label: "Facebook", href: socialRedirectUrls.facebook, icon: assetIcons.facebook },
-  { key: "instagram", label: "Instagram", href: socialRedirectUrls.instagram, icon: assetIcons.instagram },
-  { key: "twitter", label: "Twitter", href: socialRedirectUrls.twitter, icon: assetIcons.twitter },
-  { key: "linkedin", label: "LinkedIn", href: socialRedirectUrls.linkedIn, icon: assetIcons.linkedin },
+  { label: "Instagram", href: socialRedirectUrls.instagram },
+  { label: "Facebook", href: socialRedirectUrls.facebook },
+  { label: "LinkedIn", href: socialRedirectUrls.linkedIn },
+  { label: "Twitter", href: socialRedirectUrls.twitter },
 ];
 
-const linkClass =
-  "text-[15px] text-mute transition-colors duration-200 hover:text-ink";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const FooterLink = ({ href, onClick, children }) =>
-  href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-      {children}
-    </a>
-  ) : (
-    <button type="button" onClick={onClick} className={linkClass}>
-      {children}
-    </button>
-  );
+const linkClass = "link-draw text-[15px] text-cream/85 transition-colors hover:text-amber";
 
-const Footer = () => {
+const ExternalLink = ({ href, children }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+    {children}
+  </a>
+);
+
+const ColumnTitle = ({ children }) => <h2 className="mb-4 text-[13px] font-medium text-mute-dark">{children}</h2>;
+
+/**
+ * Site footer. When `revealed`, it sits fixed under the page (see
+ * useFooterReveal) and its wordmark rises as the content above slides away.
+ */
+const Footer = forwardRef(({ contentRef, revealed }, ref) => {
   const { t } = useTranslation();
   const scrollTo = useSmoothScroll();
   const [email, setEmail] = useState("");
@@ -35,71 +37,90 @@ const Footer = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-    // NOTE: front-end only — connect this to your newsletter provider.
+    const valid = EMAIL_PATTERN.test(email.trim());
+    // NOTE: front-end only; connect this to your newsletter provider.
     setStatus(valid ? "done" : "invalid");
     if (valid) setEmail("");
   };
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        const footer = ref.current;
+        // A fixed footer never moves, so track the content's bottom edge instead
+        const scrollTrigger = revealed
+          ? { trigger: contentRef.current, start: "bottom bottom", end: () => `+=${footer.offsetHeight}`, scrub: true }
+          : { trigger: ".footer-wordmark", start: "top 95%" };
+
+        const tl = gsap.timeline({ scrollTrigger });
+        if (revealed) tl.fromTo(".footer-inner", { y: -120, opacity: 0.2 }, { y: 0, opacity: 1, ease: "none" }, 0);
+        tl.fromTo(
+          ".footer-wordmark .split-char",
+          { yPercent: 100 },
+          { yPercent: 0, stagger: 0.04, ease: revealed ? "none" : EASE_OUT, duration: revealed ? 0.5 : 1 },
+          revealed ? 0.2 : 0
+        );
+      });
+    },
+    { scope: ref, dependencies: [contentRef, revealed], revertOnUpdate: true }
+  );
+
   return (
-    <footer className="border-t border-line px-5 pt-16 sm:px-8">
-      <div className="mx-auto max-w-[76rem]">
-        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1.5fr] lg:gap-10">
-          <Reveal>
-            <p className="font-display text-xl font-bold tracking-tight">{t("brand.name")}</p>
-            <div className="mt-6">
-              <p className="mb-3 text-sm font-semibold">{t("footer.followUs")}</p>
-              <div className="flex gap-2.5">
+    <footer
+      ref={ref}
+      className={`overflow-x-clip bg-ink pb-8 pt-[clamp(60px,7vw,90px)] text-cream ${revealed ? "fixed inset-x-0 bottom-0 z-[1]" : "relative"}`}
+    >
+      <div className="footer-inner container-page">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
+          <p className="font-serif text-[28px] font-medium tracking-[-0.02em]">{t("brand.name")}</p>
+
+          <div>
+            <ColumnTitle>{t("footer.getStarted")}</ColumnTitle>
+            <ul className="grid gap-2.5">
+              <li>
+                <ExternalLink href={urls.dijinx}>{t("footer.getStarted")}</ExternalLink>
+              </li>
+              <li>
+                <button type="button" onClick={() => scrollTo("demo")} className={linkClass}>
+                  {t("footer.watchDemo")}
+                </button>
+              </li>
+            </ul>
+            <div className="mt-7">
+              <ColumnTitle>{t("footer.followUs")}</ColumnTitle>
+              <ul className="grid gap-2.5">
                 {SOCIALS.map((social) => (
-                  <motion.a
-                    key={social.key}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white transition-colors duration-200 hover:border-ink"
-                  >
-                    <img src={social.icon} alt="" className="h-5 w-5" />
-                  </motion.a>
+                  <li key={social.label}>
+                    <ExternalLink href={social.href}>{social.label}</ExternalLink>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-          </Reveal>
+          </div>
 
-          <Reveal delay={0.08}>
-            <ul className="space-y-3.5">
-              <li>
-                <FooterLink href={urls.dijinx}>{t("footer.getStarted")}</FooterLink>
-              </li>
-              <li>
-                <FooterLink onClick={() => scrollTo("demo")}>{t("footer.watchDemo")}</FooterLink>
-              </li>
+          <div>
+            <ColumnTitle>{t("footer.help")}</ColumnTitle>
+            <ul className="grid gap-2.5">
+              {["terms", "privacy", "feedback", "helpDesk"].map((key) => (
+                <li key={key}>
+                  <ExternalLink href={urls.dijinx}>{t(`footer.${key}`)}</ExternalLink>
+                </li>
+              ))}
             </ul>
-          </Reveal>
+          </div>
 
-          <Reveal delay={0.16}>
-            <ul className="space-y-3.5">
-              <li><FooterLink href={urls.dijinx}>{t("footer.terms")}</FooterLink></li>
-              <li><FooterLink href={urls.dijinx}>{t("footer.privacy")}</FooterLink></li>
-              <li><FooterLink href={urls.dijinx}>{t("footer.feedback")}</FooterLink></li>
-              <li><FooterLink href={urls.dijinx}>{t("footer.helpDesk")}</FooterLink></li>
-            </ul>
-          </Reveal>
-
-          <Reveal delay={0.24}>
-            <p className="text-sm font-semibold">{t("footer.subscribe")}</p>
-            <form onSubmit={handleSubmit} noValidate className="mt-4">
+          <div>
+            <ColumnTitle>{t("footer.subscribe")}</ColumnTitle>
+            <form onSubmit={handleSubmit} noValidate>
               <label htmlFor="newsletter-email" className="sr-only">
                 {t("footer.emailLabel")}
               </label>
               <div
-                className={`flex items-center gap-2 rounded-xl border bg-white p-1.5 pl-4 transition-colors duration-200 focus-within:border-ink ${
-                  status === "invalid" ? "border-rose-500" : "border-line"
+                className={`flex rounded-full border p-[5px] transition-colors focus-within:border-amber ${
+                  status === "invalid" ? "border-rose-400" : "border-line-dark"
                 }`}
               >
-                <img src={assetIcons.email} alt="" className="h-5 w-5 shrink-0" />
                 <input
                   id="newsletter-email"
                   type="email"
@@ -112,44 +133,35 @@ const Footer = () => {
                   autoComplete="email"
                   aria-invalid={status === "invalid"}
                   aria-describedby="newsletter-status"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink placeholder:text-mute/60 focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3.5 text-sm text-cream placeholder:text-mute-dark focus:outline-none"
                 />
-                <motion.button
-                  type="submit"
-                  whileTap={{ scale: 0.97 }}
-                  className="shrink-0 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85"
-                >
-                  {t("footer.subscribeButton")}
-                </motion.button>
+                <Button label={t("footer.subscribeButton")} type="submit" size="sm" />
               </div>
               <p
                 id="newsletter-status"
                 role="status"
-                className={`mt-2 min-h-[1.25rem] text-[13px] ${
-                  status === "done" ? "text-emerald-700" : "text-rose-600"
-                }`}
+                className={`mt-2.5 min-h-[1.25rem] text-[13px] ${status === "done" ? "text-emerald-300" : "text-rose-300"}`}
               >
                 {status === "done" && t("footer.subscribeThanks")}
                 {status === "invalid" && t("footer.subscribeInvalid")}
               </p>
             </form>
-          </Reveal>
+          </div>
         </div>
 
-        <div className="mt-12 border-t border-line py-7 text-center text-sm text-mute sm:text-left">
+        <p className="footer-wordmark mt-[clamp(50px,7vw,90px)] overflow-hidden whitespace-nowrap font-serif text-[clamp(48px,14.5vw,230px)] font-light leading-[0.9] tracking-[-0.06em] text-[#2A2430]">
+          <SplitChars text={t("brand.name")} />
+        </p>
+
+        <div className="mt-7 border-t border-line-dark pt-[22px] text-[13px] text-mute-dark">
           {t("footer.copyright", { year: new Date().getFullYear() })}{" "}
-          <a
-            href={urls.dijinx}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-4 transition-colors hover:text-ink"
-          >
+          <a href={urls.dijinx} target="_blank" rel="noopener noreferrer" className="text-cream hover:text-amber">
             {t("footer.poweredBy")}
           </a>
         </div>
       </div>
     </footer>
   );
-};
+});
 
 export default Footer;

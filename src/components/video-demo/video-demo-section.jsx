@@ -1,116 +1,105 @@
 import React, { useRef, useState } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { assetImages, assetVideos } from "../../constants/assets";
-import BrowserFrame from "../common/browser-frame";
-import SectionHeading from "../common/section-heading";
+import useMagnetic from "../../hooks/use-magnetic";
+import { gsap, useGSAP, MOTION_OK, EASE_OUT, riseWords } from "../../lib/gsap";
+import { SplitWords } from "../common/split-text";
 
-const PlayGlyph = ({ className }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-    <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.2-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
-  </svg>
-);
-
-const SoundGlyph = () => (
-  <svg
-    viewBox="0 0 24 24"
-    className="h-4 w-4"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M11 5 6 9H2v6h4l5 4V5Z" />
-    <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-  </svg>
-);
-
+/**
+ * Product video that grows from an inset card to full width as it scrolls
+ * into view. The round button restarts it with sound.
+ */
 const VideoDemo = () => {
   const { t } = useTranslation();
-  const reduce = useReducedMotion();
-  const stageRef = useRef(null);
+  const ref = useRef(null);
   const videoRef = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  const [sound, setSound] = useState(false);
+  const playRef = useRef(null);
+  const [muted, setMuted] = useState(true);
+  useMagnetic(playRef, { strength: 0.45 });
 
-  // The frame settles to full size as it scrolls into view.
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ["start 95%", "center 60%"],
-  });
-  const scale = useTransform(scrollYProgress, [0, 1], [reduce ? 1 : 0.92, 1]);
-
-  const togglePlay = () => {
+  const toggleSound = () => {
     const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) video.play().catch(() => {});
-    else video.pause();
-  };
-
-  const enableSound = () => {
-    const video = videoRef.current;
-    if (!video) return;
+    if (!muted) {
+      video.muted = true;
+      setMuted(true);
+      return;
+    }
     video.muted = false;
     video.currentTime = 0;
-    video.play().catch(() => {});
-    setSound(true);
+    setMuted(false);
+    video.play().catch(() => {
+      // The browser refused playback with sound, so go back to silent autoplay
+      video.muted = true;
+      setMuted(true);
+    });
   };
 
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        riseWords(".split-word", ".video-heading");
+        gsap.from(".video-description", {
+          y: 30,
+          opacity: 0,
+          duration: 1,
+          ease: EASE_OUT,
+          scrollTrigger: { trigger: ".video-heading", start: "top 80%" },
+        });
+
+        const grow = { trigger: ".video-frame", start: "top 95%", end: "center 55%", scrub: true };
+        gsap.fromTo(
+          ".video-frame",
+          { clipPath: "inset(14% 18% 14% 18% round 48px)" },
+          { clipPath: "inset(0% 0% 0% 0% round 28px)", ease: "none", scrollTrigger: grow }
+        );
+        gsap.fromTo("video", { scale: 1.25 }, { scale: 1, ease: "none", scrollTrigger: { ...grow } });
+      });
+    },
+    { scope: ref }
+  );
+
   return (
-    <section id="demo" className="bg-sand px-5 py-20 sm:px-8 lg:py-28">
-      <div className="mx-auto max-w-6xl">
-        <SectionHeading title={t("video.title")} description={t("video.description")} />
+    <section id="demo" ref={ref} className="bg-cream pb-section">
+      <div className="container-page">
+        <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <h2 className="video-heading heading-xl">
+            <SplitWords text={t("video.title")} />
+          </h2>
+          <p className="video-description max-w-[420px] text-base leading-[1.6] text-mute-light">
+            {t("video.description")}
+          </p>
+        </div>
 
-        <div ref={stageRef} className="mt-12 sm:mt-16">
-          <motion.div
-            style={{ scale }}
-            className="mx-auto max-w-5xl origin-top"
+        <div className="video-frame relative h-[clamp(260px,56vw,780px)] overflow-hidden rounded-[28px] bg-ink lg:h-[min(82svh,780px)]">
+          <video
+            ref={videoRef}
+            src={assetVideos.heroVideo}
+            poster={assetImages.discover}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover"
+          />
+          <span className="absolute bottom-[clamp(20px,4vw,48px)] left-[clamp(20px,4vw,48px)] rounded-full bg-ink/75 px-4 py-2 text-sm text-cream">
+            {t("video.url")}
+          </span>
+          <button
+            ref={playRef}
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={!muted}
+            className="absolute bottom-[clamp(20px,4vw,44px)] right-[clamp(20px,4vw,48px)] grid h-[clamp(88px,10vw,132px)] w-[clamp(88px,10vw,132px)] place-items-center rounded-full bg-amber text-center text-[13px] font-semibold leading-tight text-ink"
           >
-            <BrowserFrame url={t("video.url")}>
-              <div className="relative aspect-video bg-ink">
-                <video
-                  ref={videoRef}
-                  src={assetVideos.heroVideo}
-                  poster={assetImages.tailored}
-                  className="h-full w-full object-cover"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  controls={sound}
-                  onPlay={() => setPlaying(true)}
-                  onPause={() => setPlaying(false)}
-                />
-
-                {!playing && (
-                  <button
-                    type="button"
-                    onClick={togglePlay}
-                    aria-label={t("video.play")}
-                    className="absolute inset-0 grid place-items-center bg-ink/25 transition-colors hover:bg-ink/15"
-                  >
-                    <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-ink shadow-xl transition-transform duration-300 hover:scale-105 sm:h-24 sm:w-24">
-                      <PlayGlyph className="ml-1 h-8 w-8 sm:h-9 sm:w-9" />
-                    </span>
-                  </button>
-                )}
-
-                {playing && !sound && (
-                  <button
-                    type="button"
-                    onClick={enableSound}
-                    className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-lg bg-ink/75 px-3.5 py-2 text-[13px] font-medium text-white backdrop-blur-md transition-colors hover:bg-ink sm:bottom-5 sm:left-5"
-                  >
-                    <SoundGlyph />
-                    {t("video.playWithSound")}
-                  </button>
-                )}
-              </div>
-            </BrowserFrame>
-          </motion.div>
+            <span>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="mx-auto mb-1.5 h-5 w-5">
+                {muted ? <path d="M7 4v16l13-8z" /> : <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" />}
+              </svg>
+              <span className="block max-w-[80px]">{muted ? t("video.playWithSound") : t("video.mute")}</span>
+            </span>
+          </button>
         </div>
       </div>
     </section>

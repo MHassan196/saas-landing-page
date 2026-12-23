@@ -4,44 +4,83 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-paper font-sans text-ink antialiased;
+    @apply bg-ink font-sans text-ink antialiased;
     margin: 0;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    @apply font-display font-semibold tracking-tight text-ink;
-  }
-
   ::selection {
-    background: #fde68a;
-    color: #15121b;
-  }
-
-  section[id] {
-    scroll-margin-top: 4rem;
+    background: #fbbf24;
+    color: #120f14;
   }
 
   :focus-visible {
-    outline: 2px solid #15121b;
+    outline: 2px solid #fbbf24;
     outline-offset: 3px;
     border-radius: 8px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-page px-pad;
   }
+
+  .heading-xl {
+    @apply font-serif font-light leading-[0.98] tracking-[-0.045em];
+    font-size: clamp(44px, 6vw, 88px);
+    font-optical-sizing: auto;
+  }
+
+  /* Button label that rolls up to a copy of itself on hover */
+  .btn-roll {
+    display: inline-block;
+    overflow: hidden;
+    height: 1.2em;
+    line-height: 1.2em;
+  }
+  .btn-roll > span {
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .btn-roll > span::after {
+    content: attr(data-text);
+    display: block;
+  }
+  .group:hover .btn-roll > span {
+    transform: translateY(-100%);
+  }
+
+  /* Underline that draws in from the left on hover */
+  .link-draw {
+    position: relative;
+  }
+  .link-draw::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .link-draw:hover::after,
+  .link-draw[aria-current="true"]::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

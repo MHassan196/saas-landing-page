@@ -1,4 +1,5 @@
 const sessionStorageKeys = {
+  introSeen: "intro_seen",
   // Add more as needed
 };
 
@@ -7,4 +8,4 @@ const localStorageKeys = {
   // Add more as needed
 };
 
-export { sessionStorageKeys, localStorageKeys }
+export { sessionStorageKeys, localStorageKeys };

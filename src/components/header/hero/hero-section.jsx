@@ -1,133 +1,136 @@
-import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { assetImages } from "../../../constants/assets";
+import { urls } from "../../../constants/urls";
 import useSmoothScroll from "../../../hooks/use-smooth-scroll";
-import CtaButton from "../../buttons/cta-button/cta-button";
-import SecondaryButton from "../../buttons/secondary-button/secondary-button";
-import { ease } from "../../common/reveal";
+import { gsap, useGSAP, MOTION_OK, FINE_POINTER, EASE_OUT } from "../../../lib/gsap";
+import Button from "../../buttons/button";
+import { SplitWords } from "../../common/split-text";
 
-/** Round icon badge from the original brand assets, floating gently. */
-const Badge = ({ icon, color, className, delay, floatClass }) => (
-  <motion.div
+const ARCH_RADIUS = "round 400px 400px 28px 28px";
+
+/** Brand icon badge that drifts with the mouse; `depth` sets how far. */
+const Badge = ({ icon, className, depth }) => (
+  <div
     aria-hidden="true"
-    initial={{ opacity: 0, scale: 0.4 }}
-    animate={{ opacity: 1, scale: 1 }}
-    transition={{ delay, duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-    className={`absolute z-20 ${className}`}
+    data-depth={depth}
+    className={`hero-badge absolute grid h-16 w-16 place-items-center rounded-full shadow-[0_18px_40px_-14px_rgba(0,0,0,0.6)] sm:h-[76px] sm:w-[76px] ${className}`}
   >
-    <div
-      className={`grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_24px_-8px_rgba(21,18,27,0.35)] sm:h-16 sm:w-16 ${floatClass}`}
-      style={{ backgroundColor: color }}
-    >
-      <img src={icon} alt="" className="h-6 w-6 sm:h-8 sm:w-8" />
-    </div>
-  </motion.div>
+    <img src={icon} alt="" className="h-8 w-8 sm:h-9 sm:w-9" />
+  </div>
 );
 
-const Hero = () => {
+/**
+ * Opening section. Its intro timeline waits for `ready`, so it can play as
+ * the loader opens (or straight away when there is no loader).
+ */
+const Hero = ({ ready }) => {
   const { t } = useTranslation();
   const scrollTo = useSmoothScroll();
   const ref = useRef(null);
+  const intro = useRef(null);
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, 70]);
-  const textY = useTransform(scrollYProgress, [0, 1], [0, -36]);
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
 
-  // Split into words so each can rise into view; real spaces stay in the DOM
-  // so the heading reads naturally to assistive tech.
-  const words = t("hero.title").split(" ");
+      mm.add(MOTION_OK, () => {
+        intro.current = gsap
+          .timeline({ paused: true })
+          .from(".split-word", { yPercent: 115, duration: 1.3, stagger: 0.07, ease: EASE_OUT })
+          .fromTo(
+            ".hero-arch",
+            { clipPath: `inset(100% 0% 0% 0% ${ARCH_RADIUS})` },
+            { clipPath: `inset(0% 0% 0% 0% ${ARCH_RADIUS})`, duration: 1.5, ease: "expo.inOut" },
+            0
+          )
+          .fromTo(".hero-arch img", { scale: 1.35 }, { scale: 1.08, duration: 2, ease: EASE_OUT }, 0.2)
+          .from([".hero-lead", ".hero-ctas"], { y: 30, opacity: 0, duration: 1, stagger: 0.1, ease: EASE_OUT }, 0.45)
+          .from(".hero-badge", { scale: 0, duration: 0.9, stagger: 0.12, ease: "back.out(2)" }, 0.9);
+
+        const scrub = { trigger: ref.current, start: "top top", end: "bottom top", scrub: true };
+        gsap.to(".hero-media", { y: 90, ease: "none", scrollTrigger: scrub });
+        gsap.to(".hero-text", { y: -50, opacity: 0.3, ease: "none", scrollTrigger: { ...scrub } });
+
+        return () => {
+          intro.current = null;
+        };
+      });
+
+      // The photo tilts toward the cursor and the badges drift at their own depth
+      mm.add(`${MOTION_OK} and ${FINE_POINTER}`, () => {
+        const tilt = ref.current.querySelector(".hero-tilt");
+        const rotateX = gsap.quickTo(tilt, "rotationX", { duration: 0.8, ease: "power3.out" });
+        const rotateY = gsap.quickTo(tilt, "rotationY", { duration: 0.8, ease: "power3.out" });
+        const badges = gsap.utils.toArray(".hero-badge").map((el) => ({
+          depth: Number(el.dataset.depth),
+          x: gsap.quickTo(el, "x", { duration: 1, ease: "power3.out" }),
+          y: gsap.quickTo(el, "y", { duration: 1, ease: "power3.out" }),
+        }));
+        const move = (e) => {
+          const px = e.clientX / window.innerWidth - 0.5;
+          const py = e.clientY / window.innerHeight - 0.5;
+          rotateX(py * -8);
+          rotateY(px * 10);
+          badges.forEach((b) => {
+            b.x(px * b.depth);
+            b.y(py * b.depth);
+          });
+        };
+        ref.current.addEventListener("mousemove", move);
+        const section = ref.current;
+        return () => section.removeEventListener("mousemove", move);
+      });
+    },
+    { scope: ref }
+  );
+
+  useEffect(() => {
+    if (ready) intro.current?.play();
+  }, [ready]);
 
   return (
     <section
       id="home"
       ref={ref}
-      className="relative overflow-hidden pb-16 pt-28 sm:pt-32 lg:flex lg:min-h-[100svh] lg:items-center lg:pb-20 lg:pt-24"
+      className="relative flex min-h-[100svh] items-center overflow-hidden bg-ink pb-24 pt-32 text-cream lg:pt-28"
     >
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-        <motion.div style={{ y: textY }}>
-          <h1 className="text-[clamp(2.6rem,5.2vw,4.6rem)] font-semibold leading-[1.03] tracking-[-0.04em]">
-            {words.map((word, i) => (
-              <React.Fragment key={`${word}-${i}`}>
-                <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
-                  <motion.span
-                    className="inline-block"
-                    initial={{ y: "110%" }}
-                    animate={{ y: 0 }}
-                    transition={{ delay: 0.15 + i * 0.07, duration: 0.8, ease }}
-                  >
-                    {word}
-                  </motion.span>
-                </span>
-                {i < words.length - 1 ? " " : null}
-              </React.Fragment>
-            ))}
+      <div className="container-page grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        <div className="hero-text">
+          <h1 className="font-serif text-[clamp(54px,8.6vw,132px)] font-[350] leading-[0.92] tracking-[-0.045em]">
+            <SplitWords
+              text={t("hero.title")}
+              accent={t("hero.titleAccent")}
+              accentClassName="font-light text-amber"
+            />
           </h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.7, ease }}
-            className="mt-7 max-w-xl text-base leading-relaxed text-mute sm:text-lg"
-          >
+          <p className="hero-lead mt-8 max-w-[540px] text-base leading-[1.65] text-cream/70 lg:text-lg">
             {t("hero.subText")}
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.75, duration: 0.7, ease }}
-            className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
-          >
-            <CtaButton label={t("hero.cta")} />
-            <SecondaryButton label={t("hero.viewDemo")} onClick={() => scrollTo("demo")} />
-          </motion.div>
-        </motion.div>
-
-        <motion.div style={{ y: imageY }} className="relative mx-auto w-full max-w-[540px]">
-          <div className="relative aspect-[673/694] w-full">
-            {/* flat colour shapes behind the photo */}
-            <div
-              aria-hidden="true"
-              className="absolute -bottom-[4%] -left-[5%] h-[62%] w-[62%] rounded-full bg-[#FBE7A6]"
-            />
-
-            <motion.img
-              src={assetImages.heroImage}
-              alt={t("hero.imageAlt")}
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.25, duration: 1, ease }}
-              className="relative z-10 h-full w-full rounded-tr-[22%] object-contain"
-              fetchpriority="high"
-            />
-
-            <Badge
-              icon={assetImages.video}
-              color="#F59E0B"
-              className="left-[2%] top-[20%]"
-              delay={0.9}
-              floatClass="animate-float"
-            />
-            <Badge
-              icon={assetImages.yogaBall}
-              color="#A855F7"
-              className="bottom-[10%] left-[6%]"
-              delay={1.05}
-              floatClass="animate-float-delayed"
-            />
-            <Badge
-              icon={assetImages.yogaMat}
-              color="#0B78F5"
-              className="right-[3%] top-[48%]"
-              delay={1.2}
-              floatClass="animate-float-slow"
+          </p>
+          <div className="hero-ctas mt-10 flex flex-wrap gap-3">
+            <Button label={t("hero.cta")} href={urls.dijinx} arrow magnetic />
+            <Button
+              label={t("hero.viewDemo")}
+              variant="outlineLight"
+              magnetic
+              onClick={() => scrollTo("demo")}
             />
           </div>
-        </motion.div>
+        </div>
+
+        <div className="hero-media relative mx-auto h-[440px] w-full max-w-[420px] [perspective:1200px] lg:h-[min(640px,72svh)] lg:max-w-none">
+          <div className="hero-tilt absolute inset-0 left-[8%] [transform-style:preserve-3d]">
+            <div className="hero-arch absolute inset-0 overflow-hidden rounded-[400px_400px_28px_28px] bg-ink-3">
+              <img
+                src={assetImages.noLimits}
+                alt={t("hero.imageAlt")}
+                className="h-full w-full object-cover object-[36%_center]"
+              />
+            </div>
+          </div>
+          <Badge icon={assetImages.yogaBall} depth={40} className="left-0 top-[22%] bg-amber" />
+          <Badge icon={assetImages.yogaMat} depth={-30} className="-right-2 bottom-[16%] bg-lilac lg:-right-3.5" />
+        </div>
       </div>
     </section>
   );
